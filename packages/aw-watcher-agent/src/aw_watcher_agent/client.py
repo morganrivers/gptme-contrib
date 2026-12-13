@@ -125,6 +125,11 @@ class AWClient:
             return status != 304
         raise AWClientError(f"failed to create bucket {bucket_id}: {status} {body!r}")
 
+    def delete_bucket(self, bucket_id: str) -> None:
+        status, body = self._request("DELETE", _bucket_path(bucket_id) + "?force=1")
+        if status not in (200, 204):
+            raise AWClientError(f"failed to delete bucket {bucket_id}: {status} {body!r}")
+
     # --- events -------------------------------------------------------------
 
     def post_event(self, bucket_id: str, event: Event) -> int | None:

@@ -19,7 +19,9 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-test = ["pytest>=7.0"]
+# Only for spaces read from kb_space YAML files, and TOML config on Python 3.10.
+spaces = ["pyyaml>=6", "tomli>=2; python_version<'3.11'"]
+test = ["pytest>=7.0", "pyyaml>=6"]
 dev = ["pytest>=7.0", "mypy>=1.0.0"]
 
 [project.scripts]

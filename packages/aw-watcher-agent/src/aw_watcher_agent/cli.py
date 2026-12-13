@@ -203,6 +203,19 @@ def cmd_tail_claude_code(args: argparse.Namespace) -> int:
     return int(failed and args.strict)
 
 
+def cmd_tail_claude_code_prompts(args: argparse.Namespace) -> int:
+    from . import cc_prompts
+
+    client = AWClient(args.server)
+    host = _hostname(args.hostname)
+    if args.reset:
+        cc_prompts.reset(client, host)
+    n = cc_prompts.run(client, host, gap_s=args.gap, tail_s=args.tail)
+    if not args.quiet:
+        print(f"claude-code prompt spans emitted: {cc_prompts.bucket_id(host)} events={n}")
+    return 0
+
+
 def _checked_span(value: float, unit: str) -> None:
     """Reject a span that cannot be subtracted from now (inf, nan, huge)."""
     try:
@@ -300,6 +313,32 @@ def build_parser() -> argparse.ArgumentParser:
     p_cc.add_argument("--hostname")
     p_cc.add_argument("--server", default=core_default_server())
     p_cc.set_defaults(func=cmd_tail_claude_code)
+
+    p_pr = sub.add_parser(
+        "tail-claude-code-prompts",
+        help="emit human working time from Claude Code prompts, one timeline across sessions",
+    )
+    p_pr.add_argument(
+        "--gap",
+        type=_duration_seconds,
+        default=30 * 60,
+        help="a prompt owns the time to the next prompt if under this many seconds (default: 1800)",
+    )
+    p_pr.add_argument(
+        "--tail",
+        type=_duration_seconds,
+        default=5 * 60,
+        help="seconds a prompt owns when no prompt follows within --gap (default: 300)",
+    )
+    p_pr.add_argument(
+        "--reset",
+        action="store_true",
+        help="delete the prompts bucket and cursor first, then rebuild from all transcripts",
+    )
+    p_pr.add_argument("--quiet", action="store_true", help="print nothing on success (for hooks)")
+    p_pr.add_argument("--hostname")
+    p_pr.add_argument("--server", default=core_default_server())
+    p_pr.set_defaults(func=cmd_tail_claude_code_prompts)
 
     return parser
 
